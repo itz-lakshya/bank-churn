@@ -288,20 +288,6 @@ bank-churn-ml/
 
 ---
 
-## Limitations & Future Improvements
-
-### Limitations
-- **Static snapshot, no temporal behavior:** Real banking churn is heavily signaled by trends over time (balance drawdowns, declining transaction activity, support tickets), which are absent here.
-- **Narrow dataset & drift risk:** `10,000` rows across three European markets without timestamps limit generalization across banks, regions, and macroeconomic shifts.
-- **Uncalibrated scores:** Class balancing boosts Recall at the `0.50` cutoff while pushing raw probability outputs upward relative to true event odds.
-- **Residual misses & fairness:** The final model misses `105` of `305` test churners (`34.43%`) and uses demographic columns (`Age`, `Gender`) that would require formal fairness and regulatory auditing in banking.
-- **Risk prediction ≠ uplift:** Predicting likely churners does not tell you which customers would respond positively to a retention offer.
-
-### Future Improvements (Not Yet Implemented)
-- Apply **probability calibration** (Platt scaling / isotonic regression) and set a **cost-sensitive threshold** based on retention offer cost vs. customer lifetime value.
-- Run **SHAP** or **permutation importance** to verify feature rankings without impurity bias.
-- Test **threshold-tuned XGBoost** alongside engineered ratios (e.g., balance-to-salary, products-per-tenure) and controlled A/B uplift experiments.
-- Add UI preview screenshots in `assets/` and automated input-validation checks around inference.
 
 ---
 
