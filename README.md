@@ -4,9 +4,9 @@
 
 **End-to-end supervised machine learning project predicting retail bank customer attrition, comparing Decision Tree, Random Forest, and XGBoost inside leak-free Scikit-learn pipelines.**
 
-**[Live Demo](https://bank-churn.vercel.app)** · **[Dataset](https://www.kaggle.com/aakash50897/churn-modellingcsv)** · **[Notebook](notebooks/01_bank_churn.ipynb)**
+**[Live Demo](https://bank-churn7.streamlit.app/)** · **[Dataset](https://www.kaggle.com/aakash50897/churn-modellingcsv)** · **[Notebook](notebooks/01_bank_churn.ipynb)**
 
-![Live Demo](https://img.shields.io/badge/Live%20Demo-bank--churn.vercel.app-000000?logo=vercel&logoColor=white)
+![Live Demo](https://img.shields.io/badge/Live%20Demo-bank--churn7.streamlit.app-FF4B4B?logo=streamlit&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.13.2-3776AB?logo=python&logoColor=white)
 ![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Pipeline%20%26%20CV-F7931E?logo=scikitlearn&logoColor=white)
 ![XGBoost](https://img.shields.io/badge/XGBoost-Gradient%20Boosting-189AB4)
@@ -28,7 +28,7 @@ This project frames churn prediction as a **binary classification** problem: giv
 
 ## Live Demo
 
-- **Deployed App:** [https://bank-churn.vercel.app](https://bank-churn.vercel.app)
+- **Deployed App:** [https://bank-churn7.streamlit.app/](https://bank-churn7.streamlit.app/)
 - **Local Dashboard:** `app/streamlit_app.py` (Streamlit)
 
 The application separates inference from training by loading the exported model artifacts (`models/churn_pipeline.joblib` and `models/metrics.json`) directly:
@@ -77,7 +77,7 @@ The application separates inference from training by loading the exported model 
 | **Language & Environment** | Python 3.13.2, Jupyter Notebook, VS Code |
 | **Data & Visualization** | Pandas, NumPy, Matplotlib, Seaborn |
 | **Machine Learning** | Scikit-learn (`Pipeline`, `ColumnTransformer`, `SimpleImputer`, `OneHotEncoder`, `DecisionTreeClassifier`, `RandomForestClassifier`, `StratifiedKFold`, `GridSearchCV`, `RandomizedSearchCV`), XGBoost (`XGBClassifier`) |
-| **Persistence & Deployment** | Joblib, Streamlit, Vercel ([bank-churn.vercel.app](https://bank-churn.vercel.app)) |
+| **Persistence & Deployment** | Joblib, Streamlit Community Cloud ([bank-churn7.streamlit.app](https://bank-churn7.streamlit.app/)) |
 
 ---
 
@@ -285,9 +285,6 @@ bank-churn-ml/
 - **Imbalanced classification beyond accuracy:** Unweighted Random Forest and XGBoost stayed conservative at `0.50` (`0.467` Recall); class weighting and threshold adjustment moved Recall into the `0.64–0.74` range.
 - **Single-use test evaluation:** Keeping model selection strictly on `X_val` avoids optimistically biasing final test scores through repeated tweaking.
 - **Inference packaging:** Exporting the full preprocessing + estimator `Pipeline` via Joblib avoids duplicating transformation logic between notebooks and the serving UI.
-
----
-
 
 ---
 
