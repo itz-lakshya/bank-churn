@@ -1,51 +1,59 @@
+<div align="center">
+
 # Bank Customer Churn Prediction
 
-An end-to-end supervised machine learning project that predicts whether a retail bank customer will close their account (`Exited = 1`) or remain active (`Exited = 0`), combining leak-proof Scikit-learn pipelines, cross-validated ensemble modeling, and a local Streamlit web app.
+**End-to-end supervised machine learning project predicting retail bank customer attrition, comparing Decision Tree, Random Forest, and XGBoost inside leak-free Scikit-learn pipelines.**
 
+**[Live Demo](https://bank-churn.vercel.app)** · **[Dataset](https://www.kaggle.com/aakash50897/churn-modellingcsv)** · **[Notebook](notebooks/01_bank_churn.ipynb)**
+
+![Live Demo](https://img.shields.io/badge/Live%20Demo-bank--churn.vercel.app-000000?logo=vercel&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.13.2-3776AB?logo=python&logoColor=white)
 ![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Pipeline%20%26%20CV-F7931E?logo=scikitlearn&logoColor=white)
 ![XGBoost](https://img.shields.io/badge/XGBoost-Gradient%20Boosting-189AB4)
 ![Streamlit](https://img.shields.io/badge/Streamlit-Local%20App-FF4B4B?logo=streamlit&logoColor=white)
 
+</div>
+
 ---
 
 ## Overview
 
-Customer churn (attrition) occurs when an existing customer stops doing business with a company. In retail banking, retaining an existing account holder is generally far less expensive than acquiring a replacement customer.
+Customer churn (attrition) happens when an existing customer closes their account or stops doing business with a bank. Retaining current account holders is generally far less expensive than acquiring replacements, making early churn detection a practical retention priority.
 
-This project frames churn prediction as a **binary classification** problem: given a customer's demographic and account snapshot, estimate churn risk (`0` = Stayed, `1` = Left). The goal is to rank and flag likely churners accurately enough to help retention teams prioritize outreach—balancing **Recall** (catching customers who actually leave) against **Precision** (keeping false alarms manageable).
+This project frames churn prediction as a **binary classification** problem: given a customer's demographic and account snapshot, predict whether the customer will leave (`Exited = 1`) or stay (`Exited = 0`). Model selection focuses on balancing **Recall** (catching customers who actually leave) with **Precision** (keeping false alarms manageable for retention outreach), rather than optimizing raw accuracy on an imbalanced dataset.
 
-> **Note:** This is a portfolio and learning project trained on historical snapshot data. It is **not** production-ready and should not be used for automated financial or customer decisions.
+> **Disclaimer:** This is an educational and portfolio project built on historical snapshot data. It is **not** production-ready and should not drive automated financial or customer decisions.
 
 ---
 
-## Demo / Application Preview
+## Live Demo
 
-The project includes a two-tab local **Streamlit** dashboard (`app/streamlit_app.py`) named **Bank Churn Predictor**:
+- **Deployed App:** [https://bank-churn.vercel.app](https://bank-churn.vercel.app)
+- **Local Dashboard:** `app/streamlit_app.py` (Streamlit)
 
-- **Prediction Tab:** Accepts 10 customer attributes inside a form, feeds them through the saved `churn_pipeline.joblib` pipeline, and outputs the predicted class (`Likely to Leave` / `Likely to Stay`), churn score, gauge bar, and an explicit disclaimer that predictions are statistical estimates rather than guarantees.
-- **Model Comparison & Evaluation Tab:** Reads exported metrics from `models/metrics.json` to display the validation comparison table/chart across Decision Tree, Random Forest, and XGBoost alongside the final untouched test confusion matrix and feature-importance plot.
+The application separates inference from training by loading the exported model artifacts (`models/churn_pipeline.joblib` and `models/metrics.json`) directly:
 
-*(No screenshots are committed yet—after launching the app locally, save captures inside an `assets/` folder and embed them here.)*
+- **Prediction Interface:** Accepts 10 customer attributes (`CreditScore`, `Geography`, `Gender`, `Age`, `Tenure`, `Balance`, `NumOfProducts`, `HasCrCard`, `IsActiveMember`, `EstimatedSalary`) and returns the predicted class (`Likely to Leave` / `Likely to Stay`), churn score, visual gauge, and an explicit note that the output is a statistical estimate rather than a certainty.
+- **Model Evaluation View:** Displays the validation comparison across Decision Tree, Random Forest, and XGBoost alongside the final untouched test confusion matrix and feature-importance chart.
 
 ---
 
 ## Dataset
 
 - **Source:** [Kaggle — Churn Modelling CSV](https://www.kaggle.com/aakash50897/churn-modellingcsv)
-- **Size:** `10,000` observations across `14` raw columns (`10` features used for modeling, `1` target, `3` dropped identifiers)
+- **Size:** `10,000` observations across `14` raw columns (`10` modeling features, `1` target, `3` dropped identifiers)
 - **Target Variable:** `Exited` (`0` = Stayed, `1` = Left)
-- **Class Distribution (from stratified Validation + Test splits):** ~79.6% Stayed (`2,389 / 3,000`) and ~20.4% Left (`611 / 3,000`) — moderately imbalanced
+- **Class Balance (stratified Validation + Test splits):** ~79.6% Stayed (`2,389 / 3,000`) vs. ~20.4% Left (`611 / 3,000`)
 
 ### Features Used (`10` Raw Columns → `13` After One-Hot Encoding)
 
-| Column | Type | Description |
+| Feature | Type | Description |
 | :--- | :--- | :--- |
 | `CreditScore` | Numerical | Customer credit score |
 | `Geography` | Categorical | Country (`France`, `Germany`, `Spain`) — one-hot encoded |
 | `Gender` | Categorical | Customer gender (`Female`, `Male`) — one-hot encoded |
 | `Age` | Numerical | Customer age in years |
-| `Tenure` | Numerical | Years as a bank customer |
+| `Tenure` | Numerical | Years with the bank |
 | `Balance` | Numerical | Current account balance |
 | `NumOfProducts` | Numerical | Number of bank products held |
 | `HasCrCard` | Binary (`0`/`1`) | Whether the customer holds a credit card |
@@ -54,20 +62,22 @@ The project includes a two-tab local **Streamlit** dashboard (`app/streamlit_app
 
 ### Dropped Columns & Preprocessing
 
-- **Dropped non-predictive identifiers:** `RowNumber`, `CustomerId`, and `Surname` (removed to prevent trees from memorizing arbitrary IDs instead of generalizable behavior).
-- **Numerical branch:** `SimpleImputer(strategy="median")` inside a `Pipeline`.
-- **Categorical branch:** `SimpleImputer(strategy="most_frequent")` followed by `OneHotEncoder(handle_unknown="ignore", sparse_output=False)`.
-- **No feature scaling:** Intentionally omitted because Decision Trees, Random Forests, and XGBoost split on monotonic feature thresholds rather than distances or gradient-descent step geometry.
-- **Leakage prevention:** All preprocessing steps sit inside a `ColumnTransformer` + Scikit-learn `Pipeline`, fitted strictly on training data (and inside each cross-validation fold).
+- **Removed identifiers:** `RowNumber`, `CustomerId`, and `Surname` (non-generalizable IDs that allow tree models to memorize individual rows).
+- **Numerical pipeline:** `SimpleImputer(strategy="median")`
+- **Categorical pipeline:** `SimpleImputer(strategy="most_frequent")` → `OneHotEncoder(handle_unknown="ignore", sparse_output=False)`
+- **No feature scaling:** Omitted intentionally because Decision Trees, Random Forests, and XGBoost split on rank thresholds rather than distances.
+- **Leakage prevention:** All transforms sit inside a Scikit-learn `ColumnTransformer` + `Pipeline`, fitted strictly on training data (and inside each cross-validation fold).
 
 ---
 
 ## Tech Stack
 
-- **Language & Environment:** Python 3.13.2, Jupyter Notebook, VS Code
-- **Data Analysis & Visualization:** Pandas, NumPy, Matplotlib, Seaborn
-- **Machine Learning:** Scikit-learn (`Pipeline`, `ColumnTransformer`, `SimpleImputer`, `OneHotEncoder`, `DecisionTreeClassifier`, `RandomForestClassifier`, `StratifiedKFold`, `GridSearchCV`, `RandomizedSearchCV`), XGBoost (`XGBClassifier`)
-- **Model Persistence & UI:** Joblib, Streamlit
+| Category | Tools |
+| :--- | :--- |
+| **Language & Environment** | Python 3.13.2, Jupyter Notebook, VS Code |
+| **Data & Visualization** | Pandas, NumPy, Matplotlib, Seaborn |
+| **Machine Learning** | Scikit-learn (`Pipeline`, `ColumnTransformer`, `SimpleImputer`, `OneHotEncoder`, `DecisionTreeClassifier`, `RandomForestClassifier`, `StratifiedKFold`, `GridSearchCV`, `RandomizedSearchCV`), XGBoost (`XGBClassifier`) |
+| **Persistence & Deployment** | Joblib, Streamlit, Vercel ([bank-churn.vercel.app](https://bank-churn.vercel.app)) |
 
 ---
 
@@ -77,31 +87,31 @@ The project includes a two-tab local **Streamlit** dashboard (`app/streamlit_app
 flowchart LR
     A[Load Churn_Modelling.csv<br/>10,000 rows, 14 cols] --> B[EDA & Data Checks<br/>Distributions, Churn Rates]
     B --> C[Drop IDs & Split<br/>Stratified 70 / 15 / 15]
-    C --> D[Build Preprocessing Pipeline<br/>Imputer + OneHotEncoder]
+    C --> D[Preprocessing Pipeline<br/>Imputer + OneHotEncoder]
     D --> E[Baseline Models<br/>DT, RF, XGBoost]
-    E --> F[5-Fold Stratified CV Tuning<br/>Optimize Churn F1]
+    E --> F[5-Fold Stratified CV<br/>Optimize Churn F1]
     F --> G[Validation Comparison<br/>Select Final Model]
     G --> H[Refit on Train + Val<br/>8,500 rows]
-    H --> I[One-Time Test Evaluation<br/>1,500 untouched rows]
-    I --> J[Save Joblib Pipeline<br/>& Streamlit App]
+    H --> I[One-Time Test Check<br/>1,500 untouched rows]
+    I --> J[Export Joblib Pipeline<br/>& Web App]
 ```
 
-1. **Data Loading & EDA:** Inspected shape, types, target imbalance, numerical distributions, categorical churn rates across `Geography` and `Gender`, behavioral views (`Age`, `Balance`, `NumOfProducts`, `IsActiveMember`), and linear correlations.
-2. **Stratified Splitting (`random_state=42`):** Partitioned data into **70% Train (`7,000`)**, **15% Validation (`1,500`)**, and **15% Test (`1,500`)** preserving the ~80/20 class split across every partition.
-3. **Baseline Modeling:** Trained an unconstrained Entropy Decision Tree, a pruned Decision Tree, a default Random Forest, and a baseline XGBoost classifier using identical splits and preprocessing.
-4. **Hyperparameter Tuning (`X_train` only):** Used **5-fold Stratified Cross-Validation** optimizing Churn F1 (`GridSearchCV` for Decision Tree; `RandomizedSearchCV` for Random Forest and XGBoost) including class-imbalance weighting (`class_weight` / `scale_pos_weight`).
-5. **Model Selection (`X_val`):** Selected **Random Forest (CV-Tuned)** based on validation F1 and balanced Precision/Recall, before inspecting `X_test`.
-6. **Final Evaluation & Packaging:** Cloned and refitted the chosen pipeline on combined **Train + Validation (`8,500` rows)**, evaluated once on the untouched **Test set (`1,500` rows)**, and saved `models/churn_pipeline.joblib` + `models/metrics.json` for Streamlit.
+1. **Data Exploration (EDA):** Audited missing values, duplicates, target imbalance, numeric histograms, churn counts vs. churn rates across `Geography` and `Gender`, behavioral splits (`Age`, `Balance`, `NumOfProducts`, `IsActiveMember`), and linear correlations.
+2. **Stratified Splitting (`random_state=42`):** Partitioned data into **70% Train (`7,000`)**, **15% Validation (`1,500`)**, and **15% Test (`1,500`)** preserving the ~80/20 class ratio across every split.
+3. **Baseline Modeling:** Evaluated an uncapped Entropy Decision Tree, a pruned Decision Tree, a default Random Forest, and a baseline XGBoost classifier on identical splits and preprocessing.
+4. **Hyperparameter Tuning (`X_train` only):** Ran **5-fold Stratified Cross-Validation** optimizing Churn F1 (`GridSearchCV` for Decision Tree; `RandomizedSearchCV` for Random Forest and XGBoost), including class-imbalance weighting (`class_weight` / `scale_pos_weight`).
+5. **Model Selection (`X_val`):** Locked **Random Forest (CV-Tuned)** as the final model based on validation F1 and balanced Precision/Recall before inspecting `X_test`.
+6. **Final Evaluation & Export:** Cloned and refitted the chosen pipeline on combined **Train + Validation (`8,500` rows)**, evaluated once on the untouched **Test set (`1,500` rows)**, and saved `models/churn_pipeline.joblib` and `models/metrics.json`.
 
 ---
 
 ## Models Implemented
 
-| Model | How It Works | Why Considered |
+| Model | Approach | Purpose in Comparison |
 | :--- | :--- | :--- |
-| **Decision Tree (`criterion="entropy"`)** | Recursively splits data using threshold questions that maximize Information Gain (Entropy reduction). | Fast, transparent baseline matching Andrew Ng's DeepLearning.AI curriculum; clearly exposes single-tree overfitting and variance. |
-| **Random Forest** | Parallel bagging ensemble training many trees on bootstrap samples with random feature subsets at each split, averaging predicted probabilities. | Directly targets the high variance of individual Decision Trees while capturing non-linear interactions cleanly. |
-| **XGBoost (`XGBClassifier`)** | Sequential gradient boosting ensemble where each shallow regularized tree learns to correct leftover log-loss errors from prior trees. | Industry-standard tabular learner that reduces bias iteratively and typically rivals or outperforms Random Forest after tuning. |
+| **Decision Tree (`criterion="entropy"`)** | Recursive threshold splits maximizing Information Gain (Entropy reduction). | Interpretable single-tree baseline exposing high-variance overfitting when unconstrained. |
+| **Random Forest** | Parallel bagging ensemble training bootstrap trees with random feature subsets at each split and averaging probabilities. | Reduces single-tree variance while capturing non-linear customer interactions. |
+| **XGBoost (`XGBClassifier`)** | Sequential gradient boosting where shallow regularized trees iteratively fit leftover log-loss errors. | Strong tabular benchmark targeting bias reduction across boosting rounds. |
 
 ---
 
@@ -109,16 +119,16 @@ flowchart LR
 
 ### Why Accuracy Alone Misleads
 
-Because roughly 79.6% of customers stay, a trivial classifier predicting *"every customer stays"* scores ~79.6% accuracy (`max_depth=1` in our sweep demonstrated this directly: `0.7960` Validation Accuracy with `0.0000` Precision, Recall, and F1) while missing every churner. Evaluation therefore focuses on:
+With roughly 79.6% of customers staying, predicting *"no one leaves"* yields ~79.6% accuracy with `0.00` churn recall—demonstrated directly in the depth sweep below (`max_depth=1` scored `0.7960` Validation Accuracy with `0.0000` Precision, Recall, and F1). Models are therefore compared on:
 
-- **Precision (Churn):** Share of customers flagged as leaving who actually left (limits wasted retention offers).
-- **Recall (Churn):** Share of actual churners caught by the model (limits silent customer loss).
+- **Precision (Churn):** Share of flagged customers who actually left (limits wasted outreach).
+- **Recall (Churn):** Share of actual churners caught (limits undetected attrition).
 - **F1-Score (Churn):** Harmonic mean of Precision and Recall (primary CV optimization and selection metric).
-- **ROC-AUC:** Threshold-independent ranking separation between churners and stayers.
+- **ROC-AUC:** Threshold-independent separation between churners and stayers.
 
 ### Validation Set Comparison (`n = 1,500`)
 
-All modeling and hyperparameter decisions were made exclusively using `X_train` and `X_val`.
+All hyperparameter tuning and model selection used `X_train` and `X_val` only.
 
 | Model | Train F1 | Val Accuracy | Val Precision | Val Recall | Val F1 | Val ROC-AUC |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -132,13 +142,26 @@ All modeling and hyperparameter decisions were made exclusively using `X_train` 
 | XGBoost (CV-Tuned) | — | 0.854 | 0.645 | 0.634 | 0.639 | 0.887 |
 | **Random Forest (CV-Tuned — Selected)** | — | **0.861** | **0.663** | **0.644** | **0.653** | **0.881** |
 
-*Cells marked `—` were not captured in the exported figures used to compile this README; check `notebooks/01_bank_churn.ipynb` Cells 29 and 34 for the exact values.*
+*Entries marked `—` can be read directly from `notebooks/01_bank_churn.ipynb` (Cells 26, 29, and 34).*
 
 <details>
 <summary><strong>Decision Tree Depth Sweep &amp; Random Forest Threshold Experiment (Validation)</strong></summary>
 
-#### Baseline Random Forest Probability Threshold Sweep (`predict_proba >= t`)
-Lowering the cutoff from `0.50` increased Recall substantially with no retraining (*slight difference vs. `.predict()` at `0.50` reflects `>= 0.50` vs. `> 0.50` tie handling*):
+#### Entropy Decision Tree `max_depth` Sweep (Selected Depths)
+
+| `max_depth` | Train F1 | Val F1 | Val Precision | Val Recall | Val Accuracy |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.7960 |
+| 2 | 0.5012 | 0.5338 | 0.6283 | 0.4641 | 0.8347 |
+| 3 | 0.3920 | 0.3731 | 0.9000 | 0.2353 | 0.8387 |
+| 5 | 0.5779 | 0.6041 | 0.7093 | 0.5261 | 0.8593 |
+| 8 | 0.6485 | 0.5752 | 0.6895 | 0.4935 | 0.8513 |
+| 10 | 0.7229 | 0.5385 | 0.6125 | 0.4804 | 0.8320 |
+| 15 | 0.9176 | 0.4642 | 0.4981 | 0.4346 | 0.7953 |
+
+#### Baseline Random Forest Threshold Sweep (`predict_proba >= t`)
+
+Lowering the probability cutoff lifted minority recall substantially without retraining (*minor offset vs. `.predict()` at `0.50` is due to `>= 0.50` vs. `> 0.50` tie handling*):
 
 | Threshold | Val Precision | Val Recall | Val F1 |
 | :---: | :---: | :---: | :---: |
@@ -148,21 +171,15 @@ Lowering the cutoff from `0.50` increased Recall substantially with no retrainin
 | 0.35 | 0.6458 | 0.6078 | 0.6263 |
 | 0.30 | 0.5956 | 0.7026 | 0.6447 |
 
-#### Entropy Decision Tree `max_depth` Sweep (Selected Rows)
-- `max_depth = 1`: Train F1 `0.0000`, Val F1 `0.0000`, Val Accuracy `0.7960` (majority-class baseline collapse)
-- `max_depth = 5`: Train F1 `0.5779`, Val F1 `0.6041`, Val Precision `0.7093`, Val Recall `0.5261`, Val Accuracy `0.8593`
-- `max_depth = 10`: Train F1 `0.7229`, Val F1 `0.5385`, Val Accuracy `0.8320`
-- `max_depth = 15`: Train F1 `0.9176`, Val F1 `0.4642`, Val Accuracy `0.7953` (variance overfitting)
-
 </details>
 
-### Final Model Selection & Untouched Test Evaluation (`n = 1,500`)
+### Final Model Selection & Untouched Test Set Evaluation (`n = 1,500`)
 
-**Selected Model:** **Random Forest (CV-Tuned)** (`n_estimators=350`, full winning hyperparameter dict printed in `notebooks/01_bank_churn.ipynb`). It achieved the highest Validation F1 (`0.653`), highest tuned Accuracy (`0.861`), and strongest Precision-Recall balance (`0.663` / `0.644`) among the tuned candidates. **XGBoost (CV-Tuned)** finished close behind on F1 (`0.639`) with the highest Validation ROC-AUC (`0.887`).
+**Selected Model:** **Random Forest (CV-Tuned)** (`n_estimators=350`, full parameter dictionary logged in `notebooks/01_bank_churn.ipynb`). It recorded the top Validation F1 (`0.653`), highest tuned Accuracy (`0.861`), and strongest Precision/Recall balance (`0.663` / `0.644`) among the tuned candidates. **XGBoost (CV-Tuned)** trailed closely on F1 (`0.639`) and led on Validation ROC-AUC (`0.887`).
 
-After locking all decisions, the winning pipeline was refitted on combined `Train + Validation` (`8,500` rows, `10` input features) and evaluated once on the untouched Test set (`1,500` rows: `1,195` Stayed, `305` Left):
+Refitted on combined `Train + Validation` (`8,500` rows, `10` input features) and evaluated once on the untouched Test set (`1,500` rows: `1,195` Stayed, `305` Left):
 
-| Metric | Validation (CV-Tuned RF) | Final Test (Refit on Train+Val) |
+| Metric | Validation (CV-Tuned RF) | Final Test (Refit on Train + Val) |
 | :--- | :---: | :---: |
 | **Accuracy** | 0.861 | **0.8553** |
 | **Precision (Churn)** | 0.663 | **0.6410** |
@@ -190,7 +207,7 @@ After locking all decisions, the winning pipeline was refitted on combined `Trai
 
 </details>
 
-### Key Feature Importance (Final Random Forest — Entropy Reduction)
+### Feature Importance (Final Random Forest — Entropy Reduction)
 
 Ranked from highest to lowest normalized impurity reduction across the 13 encoded features:
 
@@ -204,17 +221,7 @@ Ranked from highest to lowest normalized impurity reduction across the 13 encode
 8. `Geography_Germany` (~0.03)
 9. `Gender_Female` / `Gender_Male` / `HasCrCard` / `Geography_France` / `Geography_Spain` (~0.01–0.015 each)
 
-*Caveat:* Impurity-based tree importance favors high-cardinality continuous features (`EstimatedSalary`, `CreditScore`) over binary flags (`IsActiveMember`, `HasCrCard`). Permutation importance or SHAP values would give a less biased attribution check.
-
----
-
-## Streamlit Application
-
-`app/streamlit_app.py` decouples inference from notebook training:
-
-- **Inputs:** Age, Geography, Gender, Credit Score, Tenure, Account Balance, Number of Bank Products (`1–4`), Credit Card Ownership, Active Member Status, and Estimated Annual Salary.
-- **Outputs:** Predicted class (`Likely to Leave` vs. `Likely to Stay`), predicted churn score from the saved pipeline, visual progress gauge, and a model disclaimer noting that outputs are uncalibrated risk estimates rather than certainties.
-- **Evaluation View:** Live rendering of the validation comparison table/chart, final test confusion matrix, and feature importance directly from `models/metrics.json` and `models/churn_pipeline.joblib`.
+*Note:* Impurity-based tree importance favors high-cardinality continuous features (`EstimatedSalary`, `CreditScore`) over binary flags (`IsActiveMember`, `HasCrCard`). Permutation importance or SHAP would give a less biased attribution check.
 
 ---
 
@@ -224,88 +231,81 @@ Ranked from highest to lowest normalized impurity reduction across the 13 encode
 bank-churn-ml/
 ├── app/
 │   └── streamlit_app.py          # Local Streamlit dashboard (inference + evaluation)
-├── data/
-│   └── Churn_Modelling.csv       # Raw Kaggle dataset (kept unmodified)
+├── data/                         # Local dataset directory (CSV gitignored)
+│   └── Churn_Modelling.csv       # Download from Kaggle (see setup below)
 ├── models/
-│   ├── churn_pipeline.joblib     # Generated by notebook Cell 37 (preprocessor + final RF)
-│   └── metrics.json              # Generated by notebook Cell 37 (exported metrics)
+│   ├── churn_pipeline.joblib     # Serialized preprocessor + tuned Random Forest pipeline
+│   └── metrics.json              # Exported validation & final test evaluation metrics
 ├── notebooks/
-│   └── 01_bank_churn.ipynb       # EDA, splitting, modeling, CV tuning, final evaluation
+│   └── 01_bank_churn.ipynb       # EDA, splitting, training, CV tuning, final evaluation
+├── .gitignore
+├── requirements.txt
 └── README.md
 ```
-
-*`.venv/` is kept local and should be listed in `.gitignore` alongside generated large artifacts if not tracking models in Git.*
 
 ---
 
 ## How to Run Locally
 
-There is currently no `requirements.txt` committed in the repository root, so install dependencies directly inside a Python virtual environment (optionally run `pip freeze` afterward to create one).
-
-1. **Navigate to the project directory and create/activate a virtual environment:**
+1. **Clone the repository and enter the directory:**
    ```bash
+   git clone [https://github.com/](https://github.com/)<your-username>/bank-churn-ml.git
    cd bank-churn-ml
+   ```
+
+2. **Create and activate a virtual environment:**
+   ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    ```
-   *(On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`.)*
+   *(Windows PowerShell: `.venv\Scripts\Activate.ps1`)*
 
-2. **Install dependencies:**
+3. **Install dependencies:**
    ```bash
    pip install --upgrade pip
-   pip install pandas numpy matplotlib seaborn scikit-learn xgboost joblib jupyter ipykernel streamlit
+   pip install -r requirements.txt
    ```
-   *(On macOS, if `import xgboost` fails with `libomp.dylib` missing, install OpenMP via `brew install libomp` and restart the Jupyter kernel.)*
+   *(If `import xgboost` fails on macOS with missing `libomp.dylib`, run `brew install libomp` and restart the Jupyter kernel.)*
 
-3. **Add the dataset:**
-   Download `Churn_Modelling.csv` from [Kaggle](https://www.kaggle.com/aakash50897/churn-modellingcsv) and save it at `data/Churn_Modelling.csv`.
-
-4. **Train and export the model artifacts:**
-   Open `notebooks/01_bank_churn.ipynb` with the `.venv` kernel and run all cells to generate `models/churn_pipeline.joblib` and `models/metrics.json`.
-
-5. **Run the Streamlit app:**
+4. **Launch the local Streamlit app immediately** *(uses committed `models/` artifacts)*:
    ```bash
    streamlit run app/streamlit_app.py
    ```
-   The dashboard opens locally at `http://localhost:8501`.
+   Opens locally at `http://localhost:8501`.
 
-6. *(Recommended before pushing to GitHub)* **Pin dependencies:**
-   ```bash
-   pip list --format=freeze | grep -iE "^(pandas|numpy|matplotlib|seaborn|scikit-learn|xgboost|joblib|jupyter|ipykernel|streamlit)==" > requirements.txt
-   ```
+5. **To re-run training from scratch:** Download `Churn_Modelling.csv` from [Kaggle](https://www.kaggle.com/aakash50897/churn-modellingcsv), save it at `data/Churn_Modelling.csv`, open `notebooks/01_bank_churn.ipynb` with the `.venv` kernel, and execute all cells to regenerate `models/churn_pipeline.joblib` and `models/metrics.json`.
 
 ---
 
 ## Key Learnings
 
-- **Stratified splits and leakage control:** Wrapping imputers and `OneHotEncoder` inside a Scikit-learn `Pipeline` ensures preprocessing statistics are learned strictly on training data (and per CV fold), producing consistent validation-to-test transfer (`0.653` Val F1 vs. `0.6483` Test F1).
-- **Diagnosing overfitting via Train vs. Validation gaps:** An uncapped Entropy Decision Tree hit `1.000` Train F1 while collapsing to `0.474` on Validation; capping depth at `5` eliminated memorization and jumped Validation F1 to `0.604–0.607`.
-- **Bagging vs. Boosting in practice:** Parallel averaging in Random Forest smoothed noisy full-depth trees, while sequential boosting in XGBoost kept Train–Val gaps narrow right from baseline settings and reached the top Validation ROC-AUC (`0.887`) once tuned.
-- **Handling imbalanced classification beyond accuracy:** Default `0.50` thresholds underperformed on minority recall for unweighted Random Forest and XGBoost (`0.467`); tuning `class_weight`, `scale_pos_weight`, and decision thresholds raised Recall into the `0.64–0.74` range.
-- **Protecting the test set:** Separating model selection (`X_val`) from a single final test check (`X_test`) avoids optimistically biasing reported performance through human cherry-picking.
-- **Packaging models for inference:** Serializing the full `Pipeline` with Joblib eliminates duplicated preprocessing logic between training notebooks and the Streamlit frontend.
+- **Leak-free preprocessing pipelines:** Keeping imputers and `OneHotEncoder` inside a Scikit-learn `Pipeline` ensures statistics are fitted strictly inside training folds, yielding closely aligned Validation (`0.653`) and Test (`0.6483`) F1 scores.
+- **Diagnosing variance through Train vs. Validation gaps:** An uncapped Entropy Decision Tree hit `1.000` Train F1 while dropping to `0.474` on Validation; capping depth at `5` curbed memorization and lifted Validation F1 to `0.604–0.607`.
+- **Bagging vs. Boosting:** Random Forest stabilized noisy deep trees through parallel averaging, whereas XGBoost kept the Train–Validation gap narrow from baseline (`0.625` vs. `0.582`) and reached the top Validation ROC-AUC (`0.887`) after tuning.
+- **Imbalanced classification beyond accuracy:** Unweighted Random Forest and XGBoost stayed conservative at `0.50` (`0.467` Recall); class weighting and threshold adjustment moved Recall into the `0.64–0.74` range.
+- **Single-use test evaluation:** Keeping model selection strictly on `X_val` avoids optimistically biasing final test scores through repeated tweaking.
+- **Inference packaging:** Exporting the full preprocessing + estimator `Pipeline` via Joblib avoids duplicating transformation logic between notebooks and the serving UI.
 
 ---
 
-## Limitations and Future Improvements
+## Limitations & Future Improvements
 
-### Current Limitations
-- **Static snapshot, no behavioral history:** Lacks time-series signals that drive real bank churn (balance drawdowns, transaction frequency drops, support tickets, or missed deposits).
-- **Small, single-source dataset:** `10,000` rows across three European markets without timestamps limits generalization across banks, regions, and macroeconomic shifts.
-- **Uncalibrated probabilities:** Class weighting raises minority Recall at the `0.50` cutoff while pushing raw `predict_proba` outputs upward relative to true event odds.
-- **Residual misses and fairness:** The final model still misses `105` of `305` test churners (`34.43%`) and includes demographic columns (`Age`, `Gender`) that would require formal fairness and regulatory auditing in banking.
-- **Risk prediction is not uplift:** Predicting who might leave does not identify which customers will actually change their mind when offered a retention incentive.
+### Limitations
+- **Static snapshot, no temporal behavior:** Real banking churn is heavily signaled by trends over time (balance drawdowns, declining transaction activity, support tickets), which are absent here.
+- **Narrow dataset & drift risk:** `10,000` rows across three European markets without timestamps limit generalization across banks, regions, and macroeconomic shifts.
+- **Uncalibrated scores:** Class balancing boosts Recall at the `0.50` cutoff while pushing raw probability outputs upward relative to true event odds.
+- **Residual misses & fairness:** The final model misses `105` of `305` test churners (`34.43%`) and uses demographic columns (`Age`, `Gender`) that would require formal fairness and regulatory auditing in banking.
+- **Risk prediction ≠ uplift:** Predicting likely churners does not tell you which customers would respond positively to a retention offer.
 
-### Planned Improvements (Not Yet Implemented)
-- Run **probability calibration** (e.g., Platt scaling or isotonic regression) and pick a **cost-sensitive threshold** based on retention offer cost vs. customer lifetime value.
-- Evaluate **SHAP** or **permutation importance** to double-check feature rankings without impurity bias.
-- Test **XGBoost threshold tuning** alongside Random Forest inside cross-validation, and explore richer feature engineering (e.g., balance-to-salary ratio, products-per-tenure).
-- Add a pinned `requirements.txt`, `.gitignore`, automated input-validation tests, and Streamlit preview screenshots in `assets/`.
-- Explore **uplift modeling** to distinguish persuadable churners from customers who would stay or leave regardless of outreach.
+### Future Improvements (Not Yet Implemented)
+- Apply **probability calibration** (Platt scaling / isotonic regression) and set a **cost-sensitive threshold** based on retention offer cost vs. customer lifetime value.
+- Run **SHAP** or **permutation importance** to verify feature rankings without impurity bias.
+- Test **threshold-tuned XGBoost** alongside engineered ratios (e.g., balance-to-salary, products-per-tenure) and controlled A/B uplift experiments.
+- Add UI preview screenshots in `assets/` and automated input-validation checks around inference.
 
 ---
 
-## Acknowledgements / Dataset Attribution
+## Acknowledgements
 
-- Dataset provided on Kaggle: [Churn Modelling CSV (`aakash50897/churn-modellingcsv`)](https://www.kaggle.com/aakash50897/churn-modellingcsv).
-- Decision Tree Entropy / Information Gain and bias–variance workflow structured alongside Andrew Ng's DeepLearning.AI *Supervised Machine Learning* and *Advanced Learning Algorithms* courses.
+- Dataset: [Churn Modelling CSV (`aakash50897/churn-modellingcsv`)](https://www.kaggle.com/aakash50897/churn-modellingcsv) on Kaggle.
+- Core concepts (Entropy/Information Gain trees, bias–variance diagnostics) align with Andrew Ng's DeepLearning.AI *Supervised Machine Learning* and *Advanced Learning Algorithms* courses.
